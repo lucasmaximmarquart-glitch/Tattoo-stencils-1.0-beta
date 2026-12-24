@@ -1,0 +1,6 @@
+{
+  "appId": "de.warendorf.stencilstudio",
+  "appName": "StencilStudio AI",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}

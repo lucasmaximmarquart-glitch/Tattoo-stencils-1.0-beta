@@ -1,0 +1,11 @@
+{
+  "name": "stencil-studio-ai-auto",
+  "version": "1.0.0",
+  "description": "Tattoo Stencil AI Studio mit X6h-163A Bluetooth Drucker",
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor-community/bluetooth-le": "^6.0.0"
+  }
+}
