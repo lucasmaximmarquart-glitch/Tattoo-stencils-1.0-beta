@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>StencilStudio AI Auto</title>
+    <style>
+        :root {
+            --bg: #0f1115;
+            --surface: #181b20;
+            --surface-2: #22262e;
+            --border: #2e3440;
+            --primary: #8b5cf6;
+            --text: #f3f4f6;
+            --muted: #9ca3af;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+        header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 20;
+        }
+        .brand {
+            font-weight: 800;
+            font-size: 0.98rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .brand span {
+            background: linear-gradient(135deg, #a855f7, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header-actions { display: flex; gap: 6px; }
+        .icon-btn {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 8px;
+            padding: 6px 9px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .icon-btn.primary { background: var(--primary); border-color: var(--primary); color: white; }
+        .icon-btn.bt-connected { border-color: var(--success); color: #6ee7b7; background: rgba(16,185,129,0.15); }
+
+        .workspace {
+            flex: 1;
+            position: relative;
+            background-image: radial-gradient(#262a34 1px, transparent 1px);
+            background-size: 16px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 10px;
+        }
+        #canvas-container {
+            position: relative;
+            box-shadow: 0 12px 35px rgba(0,0,0,0.6);
+            border-radius: 6px;
+            overflow: hidden;
+            max-width: 100%;
+            max-height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+        }
+        canvas {
+            display: block;
+            max-width: 100%;
+            max-height: 46vh;
+            touch-action: none;
+        }
+        #overlay-canvas, #grid-canvas {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+        }
+        #overlay-canvas { opacity: 0; transition: opacity 0.15s; }
+
+        .upload-box {
+            text-align: center;
+            background: var(--surface);
+            border: 2px dashed var(--border);
+            border-radius: 16px;
+            padding: 20px 16px;
+            max-width: 350px;
+            width: 100%;
+        }
+        .upload-box h2 { margin: 0 0 6px; font-size: 1.15rem; }
+        .upload-box p { margin: 0 0 14px; font-size: 0.84rem; color: var(--muted); line-height: 1.4; }
+        .btn-upload {
+            background: var(--primary); color: white; border: none;
+            padding: 12px 16px; border-radius: 10px; font-weight: 700; font-size: 0.92rem;
+            cursor: pointer; width: 100%; margin-bottom: 8px;
+            display: block; text-align: center;
+        }
+        .btn-sample {
+            background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+            padding: 10px 14px; border-radius: 10px; font-weight: 600; font-size: 0.84rem;
+            cursor: pointer; width: 100%; margin-bottom: 8px;
+        }
+
+        .quick-bar {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            padding: 6px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.78rem;
+        }
+        .color-dots { display: flex; gap: 6px; align-items: center; }
+        .dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+        .dot.active { border-color: white; transform: scale(1.12); }
+
+        .controls-panel {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            padding-bottom: env(safe-area-inset-bottom);
+            z-index: 20;
+        }
+        .tab-content { padding: 10px 14px; max-height: 255px; overflow-y: auto; }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            border-top: 1px solid var(--border);
+            background: #13161b;
+        }
+        .tab-btn {
+            background: none; border: none; color: var(--muted);
+            padding: 9px 2px; font-size: 0.7rem; font-weight: 600;
+            display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+        }
+        .tab-btn.active { color: var(--primary); background: rgba(139,92,246,0.08); }
+
+        /* 1-Klick Auto-Presets */
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .preset-card {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: left;
+            cursor: pointer;
+        }
+        .preset-card.active {
+            border-color: var(--primary);
+            background: rgba(139,92,246,0.18);
+        }
+        .preset-title { font-size: 0.82rem; font-weight: 700; color: white; margin-bottom: 2px; }
+        .preset-sub { font-size: 0.7rem; color: var(--muted); }
+
+        .slider-row { margin-bottom: 8px; }
+        .slider-header { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); margin-bottom: 3px; }
+        input[type="range"] { width: 100%; accent-color: var(--primary); height: 5px; background: var(--surface-2); border-radius: 4px; }
+
+        .tool-row { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+        .tool-btn {
+            flex: 1; min-width: 80px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+            padding: 9px 8px; border-radius: 8px; font-size: 0.76rem; font-weight: 600; cursor: pointer; text-align: center;
+        }
+        .tool-btn.active { border-color: var(--primary); background: rgba(139,92,246,0.2); }
+        .tool-btn.primary { background: var(--primary); border-color: var(--primary); color: white; }
+        .tool-btn.success { background: var(--success); border-color: var(--success); color: #052e16; font-weight: 700; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+        .input-group {
+            background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+            padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem;
+        }
+        .input-group select {
+            width: 90px; background: var(--bg); border: 1px solid var(--border); color: white;
+            border-radius: 4px; padding: 4px; text-align: right; font-weight: bold; font-size: 0.76rem;
+        }
+        .prompt-box {
+            width: 100%; background: var(--bg); border: 1px solid var(--border); color: white;
+            border-radius: 8px; padding: 9px 10px; font-size: 0.85rem; margin-bottom: 8px;
+            user-select: text;
+        }
+        .prompt-box:focus { outline: none; border-color: var(--primary); }
+
+        .strip-selector { display: flex; gap: 6px; margin-bottom: 8px; }
+        .strip-pill {
+            flex: 1; padding: 7px 4px; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--bg); color: var(--text); font-size: 0.75rem; font-weight: 700;
+            text-align: center; cursor: pointer;
+        }
+        .strip-pill.active {
+            border-color: var(--success); background: rgba(16,185,129,0.18); color: #6ee7b7;
+        }
+
+        .status-box {
+            background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+            padding: 7px 10px; font-size: 0.76rem; margin-bottom: 8px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .progress-bar { width: 100%; height: 6px; background: var(--bg); border-radius: 4px; overflow: hidden; margin-bottom: 8px; display: none; }
+        .progress-fill { height: 100%; width: 0%; background: var(--success); transition: width 0.1s; }
+
+        #save-modal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92);
+            z-index: 100; flex-direction: column; align-items: center; justify-content: center; padding: 16px;
+        }
+        #save-modal img {
+            max-width: 90%; max-height: 55vh; background: white; border: 2px solid var(--primary); border-radius: 8px;
+        }
+        #save-modal p { color: white; font-size: 0.82rem; text-align: center; margin: 10px 0; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">🖋️ <span>StencilStudio</span> AI Auto</div>
+    <div class="header-actions">
+        <button class="icon-btn" id="btn-undo" onclick="undo()" disabled>↩️</button>
+        <label class="icon-btn" for="file-input" style="margin:0;">📁 Bild</label>
+        <button class="icon-btn primary" onclick="openAiStarter()">✨ AI Prompt</button>
+    </div>
+</header>
+
+<input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleImageUpload(event)">
+
+<div class="workspace" id="workspace">
+    <div class="upload-box" id="upload-box">
+        <h2>1-Klick Tattoo Stencil AI</h2>
+        <p>Foto wählen oder Prompt eingeben – die App erkennt Konturen, Hintergrund und Schattierungen <strong>vollautomatisch</strong>.</p>
+        <label class="btn-upload" for="file-input">📷 Foto hochladen (Auto-Stencil)</label>
+        <button class="btn-sample" onclick="openAiStarter()">✨ Motiv per Prompt erstellen</button>
+    </div>
+
+    <div id="canvas-container" style="display:none;">
+        <canvas id="main-canvas"></canvas>
+        <canvas id="overlay-canvas"></canvas>
+        <canvas id="grid-canvas"></canvas>
+    </div>
+</div>
+
+<div class="quick-bar" id="quick-bar" style="display:none;">
+    <div class="color-dots">
+        <span style="color:var(--muted);">Farbe:</span>
+        <div class="dot active" style="background:#4c1d95;" onclick="setInkColor('#4c1d95', this)"></div>
+        <div class="dot" style="background:#111111;" onclick="setInkColor('#111111', this)"></div>
+        <div class="dot" style="background:#dc2626;" onclick="setInkColor('#dc2626', this)"></div>
+    </div>
+    <div style="display:flex; gap:6px;">
+        <button class="icon-btn" onpointerdown="showOriginal(true)" onpointerup="showOriginal(false)" onpointerleave="showOriginal(false)">👁️ Vorher</button>
+        <button class="icon-btn" onclick="toggleMirror()">⇄ Spiegeln</button>
+    </div>
+</div>
+
+<div class="controls-panel" id="controls-panel" style="display:none;">
+    <div class="tab-content">
+        <!-- TAB 1: 1-KLICK AUTO-STENCIL -->
+        <div class="tab-pane active" id="pane-auto">
+            <div class="preset-grid">
+                <div class="preset-card active" onclick="applySmartPreset('auto', this)">
+                    <div class="preset-title">⚡ Auto-Smart (Empfohlen)</div>
+                    <div class="preset-sub">Automatische Konturen & Rauschfilter</div>
+                </div>
+                <div class="preset-card" onclick="applySmartPreset('fineline', this)">
+                    <div class="preset-title">🪡 Fineline & Detail</div>
+                    <div class="preset-sub">Hauchdünne Linien ohne Schatten</div>
+                </div>
+                <div class="preset-card" onclick="applySmartPreset('realism', this)">
+                    <div class="preset-title">🌗 Realism & Shading</div>
+                    <div class="preset-sub">Konturen + Schattierungs-Zonen</div>
+                </div>
+                <div class="preset-card" onclick="applySmartPreset('bold', this)">
+                    <div class="preset-title">🖊️ Old School / Bold</div>
+                    <div class="preset-sub">Kräftige Outlines, sauberer Grund</div>
+                </div>
+            </div>
+
+            <!-- Ein einziger Haupt-Regler für die Linienmenge -->
+            <div class="slider-row">
+                <div class="slider-header"><span>Detail-Stärke (weniger ↔ mehr Linien)</span><span id="val-detail">50%</span></div>
+                <input type="range" id="sl-detail" min="10" max="95" value="50" oninput="onDetailSliderChange()">
+            </div>
+        </div>
+
+        <!-- TAB 2: KI PROMPT -->
+        <div class="tab-pane" id="pane-ai">
+            <input type="text" id="ai-prompt-input" class="prompt-box" placeholder="Motiv eingeben (z.B. Schlangenkopf, Löwe, Rosen...)">
+            <div class="tool-row">
+                <button class="tool-btn primary" id="btn-ai-gen" onclick="generateAiStencil(false)">✨ Neu generieren</button>
+                <button class="tool-btn" id="btn-ai-edit" onclick="generateAiStencil(true)">🪄 Motiv abändern</button>
+            </div>
+            <div class="tool-row">
+                <button class="tool-btn" onclick="quickPrompt('Schlangenkopf mit offenem Maul, Tattoo Stencil')">🐍 Schlange</button>
+                <button class="tool-btn" onclick="modifyPrompt('füge feine Rosen hinzu')">+ Rosen</button>
+                <button class="tool-btn" onclick="modifyPrompt('mit geometrischem Mandala')">+ Mandala</button>
+            </div>
+            <div id="ai-status" style="font-size:0.75rem; color:var(--success); text-align:center;"></div>
+        </div>
+
+        <!-- TAB 3: RETOUCH -->
+        <div class="tab-pane" id="pane-retouch">
+            <div class="tool-row">
+                <button class="tool-btn active" id="tool-none" onclick="setRetouchTool('none')">✋ Ansicht</button>
+                <button class="tool-btn" id="tool-erase" onclick="setRetouchTool('erase')">🧽 Radierer</button>
+                <button class="tool-btn" id="tool-draw" onclick="setRetouchTool('draw')">✏️ Zeichnen</button>
+            </div>
+            <div class="slider-row">
+                <div class="slider-header"><span>Pinsel-Größe</span><span id="val-brush">14 px</span></div>
+                <input type="range" id="sl-brush" min="2" max="50" value="14" oninput="document.getElementById('val-brush').innerText=this.value+' px'">
+            </div>
+            <div class="tool-row">
+                <button class="tool-btn" onclick="rotate90()">↻ 90° Drehen</button>
+                <button class="tool-btn" onclick="toggleMirror()">⇄ Spiegeln</button>
+            </div>
+        </div>
+
+        <!-- TAB 4: X6h-163A MULTI-STREIFEN DRUCKER -->
+        <div class="tab-pane" id="pane-mini">
+            <div class="status-box">
+                <span>📟 X6h-163A: <strong id="bt-status" style="color:var(--muted);">Bereit</strong></span>
+                <button class="icon-btn primary" id="btn-bt-connect" onclick="connectX6hPrinter()">🔗 Verbinden</button>
+            </div>
+            <div class="progress-bar" id="print-progress"><div class="progress-fill" id="print-fill"></div></div>
+
+            <div class="grid-2">
+                <div class="input-group">
+                    <span>Streifen-Breite</span>
+                    <select id="mini-strips" onchange="onStripCountChange()">
+                        <option value="1">1 Streifen (4,8 cm)</option>
+                        <option value="2" selected>2 Streifen (9,6 cm)</option>
+                        <option value="3">3 Streifen (14,4 cm)</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <span>Hitze</span>
+                    <select id="x6h-energy">
+                        <option value="9000">Leicht</option>
+                        <option value="15000" selected>Mittel</option>
+                        <option value="22000">Stark</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="strip-selector" id="strip-selector"></div>
+
+            <div class="tool-row">
+                <button class="tool-btn success" onclick="printAllStripsX6h()">🖨️ Direkt drucken (BLE)</button>
+                <button class="tool-btn primary" onclick="exportSelectedStrip()">📤 Streifen teilen / WalkPrint</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" id="tab-auto" onclick="switchTab('auto')">⚡ Auto-Stencil</button>
+        <button class="tab-btn" id="tab-ai" onclick="switchTab('ai')">✨ AI Prompt</button>
+        <button class="tab-btn" id="tab-retouch" onclick="switchTab('retouch')">🧽 Retusche</button>
+        <button class="tab-btn" id="tab-mini" onclick="switchTab('mini')">📟 X6h Streifen</button>
+    </div>
+</div>
+
+<!-- Export / WalkPrint Dialog -->
+<div id="save-modal">
+    <div id="modal-strip-nav" style="display:flex; gap:8px; margin-bottom:10px;"></div>
+    <img id="modal-img" src="" alt="Stencil Streifen">
+    <p id="modal-text">Tippe auf <strong>An WalkPrint / Teilen</strong> oder halte das Bild 2 Sekunden gedrückt.</p>
+    <div class="tool-row" style="width:100%; max-width:350px;">
+        <button class="tool-btn primary" onclick="shareModalImage()">📤 An WalkPrint / Teilen</button>
+        <button class="tool-btn" onclick="document.getElementById('save-modal').style.display='none'">✕ Schließen</button>
+    </div>
+</div>
+
+<script>
+    const mainCanvas = document.getElementById('main-canvas');
+    const ctx = mainCanvas.getContext('2d', { willReadFrequently: true });
+    const overlayCanvas = document.getElementById('overlay-canvas');
+    const oCtx = overlayCanvas.getContext('2d');
+    const gridCanvas = document.getElementById('grid-canvas');
+    const gCtx = gridCanvas.getContext('2d');
+
+    let sourceImg = null;
+    let smartPreset = 'auto';
+    let inkColor = '#4c1d95';
+    let isMirrored = false;
+    let rotation = 0;
+    let retouchTool = 'none';
+    let isDrawing = false;
+    let undoStack = [];
+    let activeTab = 'auto';
+    let selectedStripIdx = 0;
+    let modalBlob = null;
+    let lastBasePrompt = "Tattoo stencil line art";
+
+    let x6hDevice = null;
+    let x6hWriteChar = null;
+
+    function openAiStarter() {
+        document.getElementById('upload-box').style.display = 'none';
+        document.getElementById('canvas-container').style.display = 'flex';
+        document.getElementById('quick-bar').style.display = 'flex';
+        document.getElementById('controls-panel').style.display = 'block';
+        switchTab('ai');
+        if (!sourceImg) {
+            document.getElementById('ai-prompt-input').value = "Realistischer Schlangenkopf mit offenem Maul und Fangzähnen";
+            generateAiSten
